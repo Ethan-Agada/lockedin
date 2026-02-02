@@ -14,6 +14,7 @@ import {
     UIManager,
     View
 } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 if (Platform.OS === 'android') {
   if (UIManager.setLayoutAnimationEnabledExperimental) {
@@ -35,6 +36,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/lib/auth';
 import { Task } from '@/lib/supabase';
 import { createTask, deleteTask, getActiveTasks } from '@/lib/tasks';
+import { scheduleTaskNotification, scheduleImmediateNotification } from '@/lib/notifications';
 
 export default function TasksScreen() {
   const { user, signOut } = useAuth();
@@ -42,6 +44,8 @@ export default function TasksScreen() {
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newTaskDueDate, setNewTaskDueDate] = useState<Date | undefined>(undefined);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [aiModalVisible, setAiModalVisible] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
@@ -99,10 +103,50 @@ export default function TasksScreen() {
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
-      const task = await createTask({ title: newTaskTitle.trim() });
+      const task = await createTask({ 
+        title: newTaskTitle.trim(),
+        due_at: newTaskDueDate?.toISOString(),
+      });
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       setTasks([task, ...tasks]);
+      
+      // Schedule notification if due date is set
+      if (newTaskDueDate) {
+        try {
+          const notificationId = await scheduleTaskNotification(
+            task.id,
+            task.title,
+            newTaskDueDate
+          );
+          
+          console.log('Notification scheduled:', notificationId);
+          
+          if (notificationId) {
+            // Show immediate confirmation
+            await scheduleImmediateNotification(
+              '✅ Task Created',
+              `Reminder set for "${task.title}"`
+            );
+            console.log('Immediate notification sent');
+          } else {
+            // Due date might be too soon (less than 1 hour away)
+            Alert.alert(
+              'Task Created',
+              'Due date is less than 1 hour away, so no reminder was scheduled.'
+            );
+          }
+        } catch (notifError) {
+          console.error('Notification error:', notifError);
+          // Task was still created successfully, just notify user
+          Alert.alert(
+            'Task Created',
+            'Task was created but notification could not be scheduled. Make sure notifications are enabled in your device settings.'
+          );
+        }
+      }
+      
       setNewTaskTitle('');
+      setNewTaskDueDate(undefined);
       setShowCreate(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error: any) {
@@ -234,6 +278,73 @@ export default function TasksScreen() {
             onSubmitEditing={handleCreateTask}
             returnKeyType="done"
           />
+          
+          {/* Due Date Button */}
+          <View style={styles.dateButtonContainer}>
+            <TouchableOpacity 
+              style={[
+                styles.dateButton,
+                isFunMode && {
+                  backgroundColor: '#FFF',
+                  borderColor: '#000',
+                  borderWidth: 1,
+                }
+              ]}
+              onPress={() => setShowDatePicker(true)}
+            >
+              <IconSymbol 
+                name="calendar" 
+                size={16} 
+                color={isFunMode ? "#000" : "#A78BFA"} 
+              />
+              <ThemedText style={[
+                styles.dateButtonText,
+                isFunMode && { color: '#000' }
+              ]}>
+                {newTaskDueDate 
+                  ? newTaskDueDate.toLocaleDateString() 
+                  : 'Add due date'
+                }
+              </ThemedText>
+            </TouchableOpacity>
+            
+            {newTaskDueDate && (
+              <TouchableOpacity 
+                style={styles.clearDateButton}
+                onPress={() => setNewTaskDueDate(undefined)}
+              >
+                <IconSymbol name="xmark.circle.fill" size={20} color="#EF4444" />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Date Picker */}
+          {showDatePicker && (
+            <View style={styles.datePickerContainer}>
+              <DateTimePicker
+                value={newTaskDueDate || new Date()}
+                mode="datetime"
+                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                textColor={Platform.OS === 'ios' ? '#000000' : undefined}
+                themeVariant="light"
+                onChange={(event, selectedDate) => {
+                  setShowDatePicker(Platform.OS === 'ios');
+                  if (selectedDate) {
+                    setNewTaskDueDate(selectedDate);
+                  }
+                }}
+                minimumDate={new Date()}
+              />
+              {Platform.OS === 'ios' && (
+                <TouchableOpacity
+                  style={styles.doneButton}
+                  onPress={() => setShowDatePicker(false)}
+                >
+                  <ThemedText style={styles.doneButtonText}>Done</ThemedText>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
         </GlassView>
       )}
 
@@ -481,5 +592,48 @@ const styles = StyleSheet.create({
     height: 16,
     borderRadius: 8,
     marginRight: 8,
+  },
+  dateButtonContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 8,
+  },
+  dateButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: 'rgba(167, 139, 250, 0.1)',
+  },
+  dateButtonText: {
+    fontSize: 14,
+    color: '#A78BFA',
+  },
+  clearDateButton: {
+    padding: 4,
+  },
+  datePickerContainer: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 12,
+    marginHorizontal: 16,
+    marginBottom: 12,
+  },
+  doneButton: {
+    backgroundColor: '#A78BFA',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  doneButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

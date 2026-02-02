@@ -16,6 +16,7 @@ import { OnboardingScreen } from "@/components/onboarding-screen";
 import { Colors } from "@/constants/theme";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { AppThemeProvider, useAppTheme } from "@/lib/theme-context";
+import { requestNotificationPermissions } from "@/lib/notifications";
 
 export const unstable_settings = {
   anchor: "(tabs)",
@@ -36,6 +37,13 @@ function AppContent() {
       })
       .catch(() => setOnboardingStatus("pending"));
   }, []);
+
+  // Request notification permissions when user is logged in
+  useEffect(() => {
+    if (user && onboardingStatus === "done") {
+      requestNotificationPermissions();
+    }
+  }, [user, onboardingStatus]);
 
   const handleOnboardingFinish = async () => {
     await AsyncStorage.setItem(ONBOARDING_KEY, "true");
