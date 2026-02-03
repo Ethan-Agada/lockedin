@@ -16,7 +16,40 @@ import {
     Switch,
     TouchableOpacity,
     View,
+    Platform,
+    Linking,
 } from "react-native";
+import * as IntentLauncher from 'expo-intent-launcher';
+import * as Application from 'expo-application';
+const openNotificationSettings = () => {
+  if (Platform.OS === 'ios') {
+    // Opens app settings → Notifications
+    Linking.openURL('app-settings:');
+  } else {
+    // Android: Opens notification settings directly
+    IntentLauncher.startActivityAsync(
+      IntentLauncher.ActivityAction.APP_NOTIFICATION_SETTINGS,
+      {
+        extra: {
+          'android.provider.extra.APP_PACKAGE': Application.applicationId,
+        },
+      }
+    );
+  }
+};
+
+const openHelpCenter = () => {
+  const email = 'info@bluhausagency.com';
+  const subject = 'Help Center Support';
+  const body = 'Hi, I need help with...';
+
+  const mailtoUrl = `mailto:${email}?subject=${encodeURIComponent(
+    subject
+  )}&body=${encodeURIComponent(body)}`;
+
+  Linking.openURL(mailtoUrl);
+};
+
 
 export default function ProfileScreen() {
   const { signOut, user } = useAuth();
@@ -94,7 +127,7 @@ export default function ProfileScreen() {
         </GlassView>
 
         {/* Settings Groups */}
-        <ThemedText style={[styles.sectionTitle, { color: subTextColor }]}>Account</ThemedText>
+        <ThemedText style={[styles.sectionTitle, { color: subTextColor }]}>Settings</ThemedText>
         <GlassView style={styles.settingsGroup} intensity={20}>
           <View style={styles.settingItem}>
             <View style={[styles.iconBox, { backgroundColor: `rgba(59, 130, 246, ${iconBgOpacity})` }]}>
@@ -110,7 +143,7 @@ export default function ProfileScreen() {
             />
           </View>
           <View style={[styles.divider, { backgroundColor: isFunMode ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.05)' }]} />
-          <TouchableOpacity style={styles.settingItem}>
+          <TouchableOpacity style={styles.settingItem} onPress={openNotificationSettings} >
             <View style={[styles.iconBox, { backgroundColor: `rgba(16, 185, 129, ${iconBgOpacity})` }]}>
                 <IconSymbol name="bell.fill" size={20} color="#34D399" />
             </View>
@@ -121,7 +154,7 @@ export default function ProfileScreen() {
 
         <ThemedText style={[styles.sectionTitle, { color: subTextColor }]}>Support</ThemedText>
         <GlassView style={styles.settingsGroup} intensity={20}>
-          <TouchableOpacity style={styles.settingItem}>
+          <TouchableOpacity style={styles.settingItem} onPress={openHelpCenter}>
              <View style={[styles.iconBox, { backgroundColor: `rgba(236, 72, 153, ${iconBgOpacity})` }]}>
                 <IconSymbol name="questionmark.circle.fill" size={20} color="#F472B6" />
             </View>

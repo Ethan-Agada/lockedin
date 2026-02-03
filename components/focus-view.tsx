@@ -175,7 +175,7 @@ export function FocusView({ task, onPriorityChange, onColorChange, onComplete }:
                       }
                     >
                       <Ionicons name="pencil-outline" size={20} color="#374151" />
-                      <Text style={styles.actionText}>Edit</Text>
+                      <Text style={styles.actionText}>Edit Note</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity

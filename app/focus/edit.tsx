@@ -1,49 +1,61 @@
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+} from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { getTask, updateTask } from "@/lib/tasks";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    StyleSheet,
-    TextInput,
-    TouchableOpacity
-} from "react-native";
+import { Task } from "@/lib/supabase";
 
 export default function EditTaskScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+
+  const [task, setTask] = useState<Task | null>(null);
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    loadTask();
-  }, [id]);
-
-  const loadTask = async () => {
-    try {
-      if (!id) return;
-      const task = await getTask(id);
-      if (task) {
-        setDescription(task.description || "");
-      }
-    } catch (error) {
-      Alert.alert("Error", "Failed to load task details");
-      router.back();
-    } finally {
-      setLoading(false);
-    }
+  const isDark = (color: string) => {
+    const c = color.replace("#", "");
+    const r = parseInt(c.slice(0, 2), 16);
+    const g = parseInt(c.slice(2, 4), 16);
+    const b = parseInt(c.slice(4, 6), 16);
+    return r * 0.299 + g * 0.587 + b * 0.114 < 186;
   };
 
+  // Load task
+  useEffect(() => {
+    const load = async () => {
+      if (!id) return;
+      try {
+        const data = await getTask(id);
+        if (data) {
+          setTask(data);
+          setDescription(data.description || "");
+        }
+      } catch (error) {
+        Alert.alert("Error", "Failed to load task details");
+        router.back();
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [id]);
+
   const handleSave = async () => {
-    if (!id) return;
+    if (!task) return;
     try {
       setSaving(true);
-      await updateTask(id, { description });
+      await updateTask(task.id, { description });
       router.back();
     } catch (error) {
       Alert.alert("Error", "Failed to save changes");
@@ -62,10 +74,16 @@ export default function EditTaskScreen() {
 
   return (
     <ThemedView style={styles.container}>
+      {/* Header config for Expo Router */}
       <Stack.Screen
         options={{
           headerShown: true,
-          title: "Edit Note",
+          title: task?.title ?? "Edit Task",
+          headerStyle: {
+            backgroundColor: task?.color ?? "#FFF",
+          },
+          headerTintColor: task?.color ? (isDark(task.color) ? "#FFF" : "#000") : "#000",
+          headerShadowVisible: false,
           headerLeft: () => (
             <TouchableOpacity onPress={() => router.back()}>
               <ThemedText style={styles.cancelText}>Cancel</ThemedText>
@@ -82,6 +100,7 @@ export default function EditTaskScreen() {
           ),
         }}
       />
+
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardView}
@@ -102,18 +121,9 @@ export default function EditTaskScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fff", // Light mode specifically
-  },
-  center: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  keyboardView: {
-    flex: 1,
-  },
+  container: { flex: 1, backgroundColor: "#fff" },
+  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  keyboardView: { flex: 1 },
   input: {
     flex: 1,
     padding: 20,
@@ -124,11 +134,13 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 17,
-    color: "#EF4444", // Red for cancel
+    color: "#EF4444",
+    marginLeft: 16,
   },
   saveText: {
     fontSize: 17,
     fontWeight: "600",
-    color: "#3B82F6", // Blue for save
+    color: "#3B82F6",
+    marginRight: 16,
   },
 });

@@ -187,7 +187,7 @@ export default function TasksScreen() {
         <View style={styles.taskHeader}>
              <ThemedText style={styles.taskTitle} numberOfLines={1}>{item.title}</ThemedText>
              <TouchableOpacity onPress={() => handleComplete(item)} style={styles.checkButton}>
-                <IconSymbol name="circle" size={24} color="rgba(255,255,255,0.4)" />
+                <IconSymbol name="circle" size={24} color={isFunMode ? '#000' : 'rgba(255,255,255,0.4)'} />
              </TouchableOpacity>
         </View>
         <View style={styles.taskFooter}>
