@@ -1,18 +1,15 @@
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import { Colors } from "@/constants/theme";
-import { useColorScheme } from "@/hooks/use-color-scheme";
-import { useThemeColor } from "@/hooks/use-theme-color";
-import { LinearGradient } from "expo-linear-gradient";
+import { Image } from "expo-image";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
-    Animated,
-    Dimensions,
-    NativeScrollEvent,
-    NativeSyntheticEvent,
-    StyleSheet,
-    TouchableOpacity,
-    View,
+  Animated,
+  Dimensions,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  StyleSheet,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 const { width } = Dimensions.get("window");
@@ -21,38 +18,79 @@ interface OnboardingSlide {
   key: string;
   title: string;
   description: string;
-  icon: string;
-  accent: string;
-  highlight: string;
+  icon?: any; // IconSymbol mapping
+  image?: any; // Custom SVG image
+  backgroundColor: string;
+  titleColor: string;
+  descriptionColor: string;
+  iconColor: string;
+  iconAccent: string;
+  activeDotColor: string;
+  inactiveDotColor: string;
+  footerTextColor: string;
+  topText: boolean; // if true, text on top, icon on bottom
 }
 
 const slides: OnboardingSlide[] = [
   {
     key: "focus",
-    title: "Stay Locked In",
-    description:
-      "Work on one meaningful task at a time with a calm, focused workspace designed for deep work.",
-    icon: "target",
-    accent: "#8B5CF6", // Violet
-    highlight: "#DDD6FE",
+    title: "Stay focused\non what truly\nmatters.",
+    description: "Work on one meaningful\ntask at a time.",
+    image: require("@/assets/images/focus-svgrepo-com.svg"),
+    backgroundColor: "#A78BFA", // Soft Purple
+    titleColor: "#000000",
+    descriptionColor: "#000000",
+    iconColor: "#000000",
+    iconAccent: "#000000",
+    activeDotColor: "#000000",
+    inactiveDotColor: "#FFFFFF",
+    footerTextColor: "#000000",
+    topText: true,
   },
   {
-    key: "plan",
-    title: "AI-crafted Plans",
-    description:
-      "Tap AI Assist to turn messy ideas into clear, prioritized action steps in seconds.",
-    icon: "sparkles",
-    accent: "#EC4899", // Pink
-    highlight: "#FCE7F3",
+    key: "organize",
+    title: "Organize your\ndaily\nworkflow.",
+    description: "Keep your tasks\nstructured and easy\nto follow.",
+    icon: "list.bullet",
+    backgroundColor: "#FFF0F5", // Lavender Blush / Soft Pink
+    titleColor: "#F472B6", // Pink
+    descriptionColor: "#000000",
+    iconColor: "#000000",
+    iconAccent: "#000000",
+    activeDotColor: "#F472B6",
+    inactiveDotColor: "#000000",
+    footerTextColor: "#000000",
+    topText: false,
   },
   {
-    key: "progress",
-    title: "Celebrate Momentum",
-    description:
-      "Track priorities, stay consistent, and mark tasks complete with delightful haptics.",
+    key: "swipe",
+    title: "Swipe your\ntasks like\na card.",
+    description: "Effortlessly manage\nyour priorities with\nsimple gestures.",
+    image: require("@/assets/images/playing-cards-svgrepo-com.svg"),
+    backgroundColor: "#000000", // Black
+    titleColor: "#FCD34D", // Yellow
+    descriptionColor: "#FFFFFF",
+    iconColor: "#FFFFFF",
+    iconAccent: "#FFFFFF",
+    activeDotColor: "#FCD34D",
+    inactiveDotColor: "#FFFFFF",
+    footerTextColor: "#FFFFFF",
+    topText: true,
+  },
+  {
+    key: "momentum",
+    title: "Celebrate\nyour daily\nmomentum.",
+    description: "Track priorities, stay\nconsistent, and win the day.",
     icon: "hands.sparkles",
-    accent: "#10B981", // Emerald
-    highlight: "#D1FAE5",
+    backgroundColor: "#FCD34D", // Yellow
+    titleColor: "#000000",
+    descriptionColor: "#000000",
+    iconColor: "#000000",
+    iconAccent: "#000000",
+    activeDotColor: "#000000",
+    inactiveDotColor: "#FFFFFF",
+    footerTextColor: "#000000",
+    topText: true,
   },
 ];
 
@@ -61,15 +99,9 @@ interface OnboardingScreenProps {
 }
 
 export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
-  const colorScheme = useColorScheme();
   const scrollX = useRef(new Animated.Value(0)).current;
   const listRef = useRef<Animated.FlatList<OnboardingSlide>>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
-
-  const activeColors = Colors[colorScheme ?? "light"];
-  const backgroundColor = useThemeColor({}, "background");
-  const primaryColor = useThemeColor({}, "primary");
-  const borderColor = useThemeColor({}, "border");
 
   const handleMomentumEnd = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -87,6 +119,12 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
     }
   }, [currentIndex, onFinish]);
 
+  const handlePrev = useCallback(() => {
+    if (currentIndex > 0) {
+      listRef.current?.scrollToIndex({ index: currentIndex - 1, animated: true });
+    }
+  }, [currentIndex]);
+
   const indicatorDots = useMemo(
     () =>
       slides.map((_, index) => {
@@ -94,15 +132,12 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
 
         const dotWidth = scrollX.interpolate({
           inputRange,
-          outputRange: [8, 32, 8],
+          outputRange: [8, 12, 8],
           extrapolate: "clamp",
         });
 
-        const opacity = scrollX.interpolate({
-          inputRange,
-          outputRange: [0.3, 1, 0.3],
-          extrapolate: "clamp",
-        });
+        const activeDotColor = slides[currentIndex].activeDotColor;
+        const inactiveDotColor = slides[currentIndex].inactiveDotColor;
 
         return (
           <Animated.View
@@ -111,27 +146,20 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
               styles.dot,
               {
                 width: dotWidth,
-                opacity,
-                backgroundColor: primaryColor,
+                backgroundColor: index === currentIndex ? activeDotColor : inactiveDotColor,
+                opacity: index === currentIndex ? 1 : 0.4,
               },
             ]}
           />
         );
       }),
-    [primaryColor, scrollX]
+    [scrollX, currentIndex]
   );
 
+  const currentFooterTextColor = slides[currentIndex].footerTextColor;
+
   return (
-    <View style={{ flex: 1, backgroundColor }}>
-      <LinearGradient
-        colors={[
-          backgroundColor,
-          backgroundColor,
-          primaryColor + "15", // 15% opacity
-        ]}
-        style={styles.background}
-      />
-      
+    <View style={{ flex: 1 }}>
       <Animated.FlatList
         ref={listRef}
         data={slides}
@@ -170,52 +198,97 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
           });
 
           return (
-            <View style={[styles.slide, { width }]}>
-              <Animated.View
-                style={[
-                  styles.iconWrapper,
-                  {
-                    backgroundColor: item.highlight,
-                    transform: [{ scale }, { translateY }],
-                    opacity,
-                  },
-                ]}
-              >
-                <IconSymbol name={item.icon} size={80} color={item.accent} />
-              </Animated.View>
-              <View style={{ height: 20 }} />
-              <Animated.View style={{ opacity, transform: [{ translateY }] }}>
-                <ThemedText type="display" style={styles.slideTitle}>
-                  {item.title}
-                </ThemedText>
-                <ThemedText type="subtitle" style={styles.slideDescription}>
-                  {item.description}
-                </ThemedText>
-              </Animated.View>
+            <View style={[styles.slide, { width, backgroundColor: item.backgroundColor }]}>
+              {item.topText ? (
+                <>
+                  <Animated.View style={[styles.textContainer, styles.topContent, { opacity, transform: [{ translateY }] }]}>
+                    <ThemedText style={[styles.slideTitle, { color: item.titleColor }]}>
+                      {item.title}
+                    </ThemedText>
+                    <ThemedText style={[styles.slideDescription, { color: item.descriptionColor }]}>
+                      {item.description}
+                    </ThemedText>
+                  </Animated.View>
+                  <Animated.View
+                    style={[
+                      styles.iconWrapper,
+                      styles.bottomContent,
+                      {
+                        transform: [{ scale }, { translateY }],
+                        opacity,
+                      },
+                    ]}
+                  >
+                    {item.image ? (
+                        <Image source={item.image} style={{ width: 150, height: 150 }} tintColor={item.iconColor} contentFit="contain" />
+                    ) : (
+                        <IconSymbol name={item.icon} size={150} color={item.iconColor} />
+                    )}
+                  </Animated.View>
+                </>
+              ) : (
+                <>
+                  <Animated.View
+                    style={[
+                      styles.iconWrapper,
+                      styles.topContent,
+                      {
+                        transform: [{ scale }, { translateY }],
+                        opacity,
+                      },
+                    ]}
+                  >
+                    {item.image ? (
+                        <Image source={item.image} style={{ width: 150, height: 150 }} tintColor={item.iconColor} contentFit="contain" />
+                    ) : (
+                        <IconSymbol name={item.icon} size={150} color={item.iconColor} />
+                    )}
+                  </Animated.View>
+                  <Animated.View style={[styles.textContainer, styles.bottomContent, { opacity, transform: [{ translateY }] }]}>
+                    <ThemedText style={[styles.slideTitle, { color: item.titleColor }]}>
+                      {item.title}
+                    </ThemedText>
+                    <ThemedText style={[styles.slideDescription, { color: item.descriptionColor }]}>
+                      {item.description}
+                    </ThemedText>
+                  </Animated.View>
+                </>
+              )}
             </View>
           );
         }}
       />
 
-      <View style={styles.footer}>
-        <View style={styles.dots}>{indicatorDots}</View>
-        <View style={styles.footerActions}>
+      {/* Absolute footer overlay */}
+      <View style={styles.footerContainer}>
+        <View style={styles.footer}>
+          
           <TouchableOpacity 
-            style={[styles.secondaryButton, { borderColor }]} 
-            onPress={onFinish}
+            style={styles.navButton} 
+            onPress={currentIndex === 0 ? onFinish : handlePrev}
           >
-            <ThemedText style={{ color: Colors[colorScheme ?? 'light'].icon, fontWeight: "600" }}>
-              Skip
-            </ThemedText>
+            {currentIndex === 0 ? (
+              <ThemedText style={[styles.navText, { color: currentFooterTextColor }]}>
+                SKIP
+              </ThemedText>
+            ) : (
+              <IconSymbol name="chevron.left" size={28} color={currentFooterTextColor} />
+            )}
           </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.primaryButton, { backgroundColor: primaryColor }]}
+
+          <View style={styles.dots}>{indicatorDots}</View>
+
+          <TouchableOpacity 
+            style={[styles.navButton, { alignItems: 'flex-end' }]} 
             onPress={handleNext}
-            activeOpacity={0.9}
           >
-            <ThemedText style={styles.primaryButtonText}>
-              {currentIndex === slides.length - 1 ? "Get Started" : "Next"}
-            </ThemedText>
+            {currentIndex === slides.length - 1 ? (
+              <ThemedText style={[styles.navText, { color: currentFooterTextColor }]}>
+                FINISH
+              </ThemedText>
+            ) : (
+              <IconSymbol name="chevron.right" size={28} color={currentFooterTextColor} />
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -224,88 +297,75 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  background: {
-    ...StyleSheet.absoluteFillObject,
-  },
   list: {
     flex: 1,
   },
   slide: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
     paddingHorizontal: 32,
+    paddingTop: 80,
+    paddingBottom: 100, // Space for footer
+  },
+  textContainer: {
+    width: "100%",
+  },
+  topContent: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  bottomContent: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
   },
   iconWrapper: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
+    width: "100%",
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 24,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 10 },
-    shadowRadius: 20,
-    elevation: 10,
   },
   slideTitle: {
-    textAlign: "center",
-    marginBottom: 16,
-    width: "100%",
-    fontSize: 36,
-    lineHeight: 44,
+    marginBottom: 20,
+    fontSize: 44,
+    lineHeight: 48,
+    fontWeight: "900", // Extra bold
   },
   slideDescription: {
-    textAlign: "center",
-    opacity: 0.7,
+    fontSize: 18,
+    lineHeight: 26,
     fontWeight: "400",
+    fontStyle: "italic",
+  },
+  footerContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 24,
+    paddingBottom: 48, // Safe area space
   },
   footer: {
-    width: "100%",
-    paddingHorizontal: 24,
-    paddingBottom: 48,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   dots: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 32,
+    gap: 12,
   },
   dot: {
     height: 8,
     borderRadius: 4,
   },
-  footerActions: {
-    flexDirection: "row",
-    gap: 16,
-    alignItems: "center",
+  navButton: {
+    width: 80,
+    height: 40,
+    justifyContent: 'center',
   },
-  secondaryButton: {
-    flex: 1,
-    paddingVertical: 18,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    alignItems: "center",
-  },
-  primaryButton: {
-    flex: 1,
-    paddingVertical: 18,
-    borderRadius: 16,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowOffset: { width: 0, height: 8 },
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  primaryButtonText: {
-    color: "#FFFFFF",
-    fontSize: 17,
+  navText: {
+    fontSize: 16,
     fontWeight: "700",
-    letterSpacing: 0.5,
+    letterSpacing: 1,
   },
 });
-
-

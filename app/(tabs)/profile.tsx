@@ -8,6 +8,7 @@ import { useAppTheme } from "@/lib/theme-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
     Alert,
     Image,
@@ -79,6 +80,14 @@ export default function ProfileScreen() {
   const textColor = isFunMode ? '#000' : '#FFF';
   const subTextColor = isFunMode ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.7)';
   const iconBgOpacity = isFunMode ? 0.1 : 0.2;
+
+  const handleTestOnboarding = async () => {
+    await AsyncStorage.removeItem("lockedIn:onboardingComplete");
+    Alert.alert(
+      "Onboarding Reset",
+      "The onboarding screen has been reset. Please fully restart the app to view it again."
+    );
+  };
 
   return (
     <ThemedView style={styles.container}>
@@ -159,6 +168,17 @@ export default function ProfileScreen() {
                 <IconSymbol name="questionmark.circle.fill" size={20} color="#F472B6" />
             </View>
             <ThemedText style={[styles.settingText, { color: textColor }]}>Help Center</ThemedText>
+            <IconSymbol name="chevron.right" size={20} color={subTextColor} />
+          </TouchableOpacity>
+        </GlassView>
+
+        <ThemedText style={[styles.sectionTitle, { color: subTextColor, marginTop: 16 }]}>Developer Tools</ThemedText>
+        <GlassView style={styles.settingsGroup} intensity={20}>
+          <TouchableOpacity style={styles.settingItem} onPress={handleTestOnboarding}>
+             <View style={[styles.iconBox, { backgroundColor: `rgba(245, 166, 35, ${iconBgOpacity})` }]}>
+                <IconSymbol name="arrow.triangle.2.circlepath" size={20} color="#F5A623" />
+            </View>
+            <ThemedText style={[styles.settingText, { color: textColor }]}>Test Onboarding Screen</ThemedText>
             <IconSymbol name="chevron.right" size={20} color={subTextColor} />
           </TouchableOpacity>
         </GlassView>

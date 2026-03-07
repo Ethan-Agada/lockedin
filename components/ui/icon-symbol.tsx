@@ -18,6 +18,7 @@ const MAPPING = {
   'paperplane.fill': 'send',
   'chevron.left.forwardslash.chevron.right': 'code',
   'chevron.right': 'chevron-right',
+  'chevron.left': 'chevron-left',
   'target': 'track-changes',
   'sparkles': 'auto-awesome',
   'hands.sparkles': 'celebration',
@@ -36,6 +37,10 @@ const MAPPING = {
   'arrow.right': 'arrow-forward',
   'plus': 'add',
   'circle': 'radio-button-unchecked',
+  'desktopcomputer': 'computer',
+  'figure.walk': 'directions-walk',
+  'laptopcomputer': 'laptop-mac',
+  'arrow.triangle.2.circlepath': 'refresh',
 } as IconMapping;
 
 /**

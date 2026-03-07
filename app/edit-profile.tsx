@@ -2,6 +2,7 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { GlassView } from "@/components/ui/glass-view";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useThemeColor } from "@/hooks/use-theme-color";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { File } from "expo-file-system";
@@ -21,6 +22,8 @@ import {
 
 export default function EditProfileScreen() {
   const { user } = useAuth();
+  const textColor = useThemeColor({}, 'text');
+  const textSecondaryColor = useThemeColor({}, 'textSecondary');
   const [fullName, setFullName] = useState(user?.user_metadata?.full_name || "");
   const [avatarUrl, setAvatarUrl] = useState(user?.user_metadata?.avatar_url || "");
   const [loading, setLoading] = useState(false);
@@ -134,18 +137,18 @@ export default function EditProfileScreen() {
             <View style={styles.inputContainer}>
               <ThemedText style={styles.label}>Name</ThemedText>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { color: textColor }]}
                 value={fullName}
                 onChangeText={setFullName}
                 placeholder="Your Name"
-                placeholderTextColor="rgba(255,255,255,0.3)"
+                placeholderTextColor={textSecondaryColor}
               />
             </View>
 
           </GlassView>
 
           <ThemedText style={styles.helperText}>
-            This name will be visible to other users.
+            This name will be visible to other users.(Soon)
           </ThemedText>
         </View>
       </KeyboardAvoidingView>
@@ -169,7 +172,6 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 17,
-    color: "#FFF",
     opacity: 0.7,
   },
   saveText: {
@@ -202,7 +204,6 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 16,
-    color: "#FFF",
   },
   divider: {
     height: 1,
@@ -211,7 +212,7 @@ const styles = StyleSheet.create({
   },
   helperText: {
     fontSize: 13,
-    color: "rgba(255,255,255,0.4)",
+    opacity: 0.4,
     marginLeft: 16,
   },
   avatarSection: {
