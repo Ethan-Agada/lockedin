@@ -83,6 +83,15 @@ export default function EditProfileScreen() {
 
       if (error) throw error;
 
+      if (user?.id) {
+        const { error: profileError } = await supabase.from('profiles').update({
+          full_name: fullName,
+          avatar_url: finalAvatarUrl,
+        }).eq('id', user.id);
+        
+        if (profileError) throw profileError;
+      }
+
       router.back();
     } catch (error: any) {
       console.error("Profile Save Error:", error);
@@ -250,6 +259,10 @@ const styles = StyleSheet.create({
     fontSize: 36,
     fontWeight: 'bold',
     color: '#FFF',
+    textAlign: "center",
+    lineHeight: 42,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   editIconOverlay: {
     position: 'absolute',

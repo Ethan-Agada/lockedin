@@ -35,11 +35,11 @@ import { GlassView } from '@/components/ui/glass-view';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/lib/auth';
 import { Task } from '@/lib/supabase';
-import { createTask, deleteTask, getActiveTasks } from '@/lib/tasks';
+import { createTask, completeTask, getActiveTasks } from '@/lib/tasks';
 import { scheduleTaskNotification, scheduleImmediateNotification } from '@/lib/notifications';
 
 export default function TasksScreen() {
-  const { user, signOut } = useAuth();
+  const { user, profile, refreshProfile, signOut } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -158,7 +158,8 @@ export default function TasksScreen() {
   const handleComplete = async (task: Task) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
-      await deleteTask(task.id);
+      await completeTask(task.id);
+      await refreshProfile();
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       setTasks(tasks.filter((t) => t.id !== task.id));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -215,6 +216,20 @@ export default function TasksScreen() {
       <View style={styles.headerSpacer} />
       <View style={styles.header}>
         <ThemedText type="title" style={styles.pageTitle}>Tasks</ThemedText>
+        
+        <View style={[StyleSheet.absoluteFillObject, { justifyContent: 'center', alignItems: 'center' }]} pointerEvents="none">
+          <ThemedText style={{ 
+            fontSize: 28, 
+            fontWeight: '900', 
+            color: '#FF9500',
+            lineHeight: 36,
+            includeFontPadding: false,
+            textAlignVertical: 'center'
+          }}>
+            🔥 {profile?.current_streak || 0}
+          </ThemedText>
+        </View>
+
         <TouchableOpacity
           style={[
             styles.addButton,

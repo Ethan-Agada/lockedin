@@ -5,9 +5,10 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { Colors } from "@/constants/theme";
 import { useAuth } from "@/lib/auth";
 import { useAppTheme } from "@/lib/theme-context";
+import { supabase } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
-import React from "react";
+import { router, useFocusEffect } from "expo-router";
+import React, { useState, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
     Alert,
@@ -15,6 +16,7 @@ import {
     ScrollView,
     StyleSheet,
     Switch,
+    RefreshControl,
     TouchableOpacity,
     View,
     Platform,
@@ -53,12 +55,29 @@ const openHelpCenter = () => {
 
 
 export default function ProfileScreen() {
-  const { signOut, user } = useAuth();
+  const { signOut, user, profile, refreshProfile } = useAuth();
   const { isFunMode, toggleFunMode, theme } = useAppTheme();
   const colors = Colors[theme === 'fun' ? 'fun' : 'dark']; // Default to dark aesthetic if not fun
   
-  const fullName = user?.user_metadata?.full_name || "User";
-  const avatarUrl = user?.user_metadata?.avatar_url;
+  const fullName = profile?.full_name || user?.user_metadata?.full_name || "User";
+  const avatarUrl = profile?.avatar_url || user?.user_metadata?.avatar_url;
+  const isEarlyAdopter = profile?.is_verified === true || user?.user_metadata?.is_early_adopter === true;
+
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await refreshProfile();
+    await supabase.auth.refreshSession();
+    setRefreshing(false);
+  }, [refreshProfile]);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshProfile();
+      supabase.auth.refreshSession();
+    }, [])
+  );
 
   const handleSignOut = async () => {
     Alert.alert("Sign Out", "Are you sure you want to sign out?", [
@@ -81,18 +100,29 @@ export default function ProfileScreen() {
   const subTextColor = isFunMode ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.7)';
   const iconBgOpacity = isFunMode ? 0.1 : 0.2;
 
-  const handleTestOnboarding = async () => {
+  /*const handleTestOnboarding = async () => {
     await AsyncStorage.removeItem("lockedIn:onboardingComplete");
     Alert.alert(
       "Onboarding Reset",
       "The onboarding screen has been reset. Please fully restart the app to view it again."
     );
-  };
+  };*/
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.headerSpacer} />
+      <ScrollView 
+        contentContainerStyle={[styles.content, { paddingTop: Platform.OS === 'android' ? 80 : 20 }]}
+        contentInset={{ top: Platform.OS === 'ios' ? 60 : 0 }}
+        contentOffset={{ x: 0, y: Platform.OS === 'ios' ? -60 : 0 }}
+        refreshControl={
+          <RefreshControl 
+            refreshing={refreshing} 
+            onRefresh={onRefresh} 
+            tintColor={textColor}
+            progressViewOffset={60}
+          />
+        }
+      >
         <View style={styles.header}>
           <ThemedText type="title">Profile</ThemedText>
         </View>
@@ -113,13 +143,23 @@ export default function ProfileScreen() {
               </LinearGradient>
             )}
           </View>
-          <ThemedText type="subtitle" style={[styles.displayName, { color: textColor }]}>
-            {fullName}
-          </ThemedText>
+          <View style={styles.nameContainer}>
+            <ThemedText type="subtitle" style={[styles.displayName, { color: textColor, marginBottom: 0 }]}>
+              {fullName}
+            </ThemedText>
+            {isEarlyAdopter && (
+              <Image 
+                source={require('@/assets/images/verification-badge.png')} 
+                style={styles.verificationBadge} 
+              />
+            )}
+          </View>
           <ThemedText style={[styles.email, { color: subTextColor }]}>
             {user?.email}
           </ThemedText>
-          <ThemedText style={[styles.role, { color: subTextColor }]}>Pro Member</ThemedText>
+          <ThemedText style={[styles.role, { color: '#FF9500', fontWeight: 'bold' }]}>
+            🔥 {profile?.current_streak || 0} Day Streak
+          </ThemedText>
 
           <TouchableOpacity 
             style={[
@@ -172,7 +212,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </GlassView>
 
-        <ThemedText style={[styles.sectionTitle, { color: subTextColor, marginTop: 16 }]}>Developer Tools</ThemedText>
+       {/* <ThemedText style={[styles.sectionTitle, { color: subTextColor, marginTop: 16 }]}>Developer Tools</ThemedText>
         <GlassView style={styles.settingsGroup} intensity={20}>
           <TouchableOpacity style={styles.settingItem} onPress={handleTestOnboarding}>
              <View style={[styles.iconBox, { backgroundColor: `rgba(245, 166, 35, ${iconBgOpacity})` }]}>
@@ -181,7 +221,7 @@ export default function ProfileScreen() {
             <ThemedText style={[styles.settingText, { color: textColor }]}>Test Onboarding Screen</ThemedText>
             <IconSymbol name="chevron.right" size={20} color={subTextColor} />
           </TouchableOpacity>
-        </GlassView>
+        </GlassView>*/}
 
         <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
           <ThemedText style={styles.signOutText}>Sign Out</ThemedText>
@@ -230,11 +270,26 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: 32,
     fontWeight: "bold",
+    textAlign: "center",
+    lineHeight: 38,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+  },
+  nameContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+    justifyContent: 'center',
+  },
+  verificationBadge: {
+    width: 36,
+    height: 36,
+    paddingRight: 12,
   },
   displayName: {
     fontSize: 22,
     fontWeight: "bold",
-    marginBottom: 4,
   },
   email: {
     fontSize: 16,

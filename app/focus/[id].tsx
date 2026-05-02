@@ -1,8 +1,8 @@
 import { FocusView } from "@/components/focus-view";
-import { TaskCompletionAnimation } from "@/components/task-completion-animation";
 import { ThemedView } from "@/components/themed-view";
 import { Task } from "@/lib/supabase";
-import { deleteTask, generateAIPlan, getTask, updateTask } from "@/lib/tasks";
+import { completeTask, getTask, updateTask } from "@/lib/tasks";
+import { useAuth } from "@/lib/auth";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
@@ -10,10 +10,9 @@ import { Alert, StyleSheet, View } from "react-native";
 export default function FocusScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { refreshProfile } = useAuth();
   const [task, setTask] = useState<Task | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showCelebration, setShowCelebration] = useState(false);
-  const [refiningPlan, setRefiningPlan] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -44,34 +43,6 @@ export default function FocusScreen() {
     }
   };
 
-  const handleRefinePlan = async () => {
-    if (!task || refiningPlan) return;
-    try {
-      setRefiningPlan(true);
-      const result = await generateAIPlan(
-        task.id,
-        task.title,
-        task.description
-      );
-      setTask((current) =>
-        current
-          ? {
-              ...current,
-              ai_plan: result.plan,
-              ai_priority: result.priority,
-            }
-          : current
-      );
-    } catch (error: any) {
-      Alert.alert(
-        "AI Error",
-        error.message || "Failed to refine plan with AI. Please try again."
-      );
-    } finally {
-      setRefiningPlan(false);
-    }
-  };
-
   const handleComplete = async () => {
     if (!task) return;
 
@@ -83,28 +54,18 @@ export default function FocusScreen() {
         {
           text: "Complete",
           style: "default",
-          onPress: () => {
-            setShowCelebration(true);
+          onPress: async () => {
+            try {
+              await completeTask(task.id);
+              await refreshProfile();
+              router.back();
+            } catch (error: any) {
+              Alert.alert("Error", error.message || "Failed to complete task");
+            }
           },
         },
       ]
     );
-  };
-
-  const handleCelebrationDone = async () => {
-    if (!task) {
-      router.back();
-      return;
-    }
-    try {
-      await deleteTask(task.id);
-      Alert.alert("Task Completed!", "Great job! 🎉");
-      router.back();
-    } catch (error: any) {
-      Alert.alert("Error", error.message || "Failed to complete task");
-    } finally {
-      setShowCelebration(false);
-    }
   };
 
   if (loading || !task) {
@@ -134,17 +95,7 @@ export default function FocusScreen() {
              }
         }}
         onComplete={handleComplete}
-        onRefinePlan={handleRefinePlan}
-        refiningPlan={refiningPlan}
       />
-      {showCelebration && task && (
-        <View style={styles.overlay}>
-          <TaskCompletionAnimation
-            taskTitle={task.title}
-            onComplete={handleCelebrationDone}
-          />
-        </View>
-      )}
     </ThemedView>
   );
 }

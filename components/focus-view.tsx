@@ -37,8 +37,6 @@ interface FocusViewProps {
   onPriorityChange: (priority: number) => void;
   onColorChange: (color: string) => void;
   onComplete: () => void;
-  onRefinePlan: () => void;
-  refiningPlan: boolean;
 }
 
 const { width, height } = Dimensions.get("window");

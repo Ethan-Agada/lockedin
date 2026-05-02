@@ -1,0 +1,2 @@
+Whenever you want to give a user the verification badge, just open your terminal and run the new script with their email:
+"node scripts/verify-user.js their-email@example.com"
